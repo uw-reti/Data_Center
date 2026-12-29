@@ -1,0 +1,615 @@
+This file contains a Pyomo Tutorial from the Pyomo handbook along with Claude Explanations. This covers Chapters 1-4, 
+Chapter 8 and 10 
+AML – algebraic modeling system  
+Simple Example: 
+Saved As: Simple_Ex1_Pyomo.py   
+  
+ 
+Breakdown of Code: 
+Line1: Initializes python environment and summons the modeling library	 
+Next line constructs a model and defines its attributes. ConcreteModel starts each model component as they are added. Model variables, components, constraints and objectives are defined using the model components.
+
+Location of Example_1  
+   
+
+Error that came up: 
+  
+Fix:  
+Summary: Install Pyomo 
+Install Pyomo with the following command in the terminal:  python -m pip install pyomo   
+
+Back to the book. Typically, there are various problems that need to be solved. For example, the following equations represent an LP with scalar parameters n and m, vector parameters b and c, and matrix parameter a: 
+  
+In this example, the objective function below is the thing that we want to minimize. This is represented by the addition of many elements: 
+    
+Min = c1x1 + c2x2 + c3x3….  
+Xi = the decision variables (the things that we want to calculate) 
+Ci = Parameters, numbers that we know that are multiplied by the decision variable 
+N is the total number of decision variables 
+
+Example, we have two decision variables: min(3xi + 5x2)  the goal is to find the values of xi x2 that minimize the total 
+The constraints are the rules that must be followed.  
+  
+In the following equation above: 
+Aji is the coefficients that are multiplied by the decision variables. 
+Xi are the decision variables 
+Bj is the minimum value that is required for each constraint 
+m is the total number of constraints.  
+J identifies which constraint we are even talking about. 
+This guy (∀) means “for all”. This means for every constraint.  
+An example of this is below: 
+  
+This means for every decision variable (multiplied by a constant, the constraint of that particular summation of the decision variables must be greater than 1 and for the exact orientation of constraints and decision variables, the summation of those constraints (in the orientation shown in the example) must sum to be greater than 2. 
+
+Non-negativity: The following example is a non-negativity constraint for the decision variable: 
+   
+Recall that this guy: ∀i means for all. This statement essentially means that for all decision variables, the decision variable must have a values that is greater than 1 (for all elements that are 1 – n), which means for all elements, as we will not have a zero element. 
+In Pyomo this is represented by the following section of code: 
+ 
+  
+Variables: 
+n = the number of decision variables 
+m = the number of constraints (the number of conditions that must be satisfied) 
+a = matrix of coefficients 
+b = vector of constraint requirements 
+c = vector of objective coefficients (used in the min equation) 
+x = the vector of decision variables 
+In the following example: 
+ 
+
+The examples above can be expressed in their matrix form according to the following: 
+    
+
+Concrete Example Using Claude: 
+We want to choose the cheapest and healthiest diet. 
+n = number of decision variables, the number of foods that you can choose from. 
+m = the number of constraints = the number of nutrition rules you must meet. 
+Xi = how much of each food you can buy 
+Ci = The cost per unit of food. (This is the coefficient for the objective)  
+aji = How much of nutrient j is in 1 food i (this is part of the constraint equation) 
+bj = the minimum amount of nutrition that you must meet (this is part of the constraint equation)  
+
+The objective function is:  
+  
+Where ci is the cost and xi is the number of each foods. We want to minimize the cost, so for each food element (each food type), we want to minimize the cost all the food types, where each i is a specific food type. The cost should be minimized for each element of food where each element has a cost determined by the price per unit of that element (type of food) multiplied by the total number of foods.  
+ 
+The constraint function: 
+  
+"For each nutrient j, the total amount of that nutrient from all foods combined must be at least b_j. Here a_ji is the amount of nutrient j in one unit of food i, so a_ji · x_i is how much of nutrient j you get from food i. For example, if one banana has 3 grams of vitamin K and you buy x bananas, bananas contribute 3x grams toward the vitamin K requirement." 
+
+  
+
+The two lines will always meet in a corner.  
+In the following example file below: 
+  
+For this, you have to create a mydata file. Duuuhhh that defines the coefficients. The following data file was created (saved in the same area): 
+  
+Now when you run it, it work. 
+Let’s break down the LP code above: We first import the Pyomo environment. We import the mydata module. The module is something that contains python codes, equations, etc.  
+Module.x is the variable, we set the variable equal a list with parameters within it. The whole line makes a decision variable for each item within the set my data.N. Non negative real numbers are what the module expects to receive.    
+Def obj_rule is a function that is used to build the objective. The function should return a summation of the decision variable multiplied by the coefficient (see the summation equation above). 
+Module.obj = pyo.Objective(rule = obj_rule) is what is used to determine the objective. Model is a variable, obj is a function that determines the rule for the objective. There is no sense within this function, so Pyomo will automatically minimize. 
+Constraint 
+	-defined with the variable module.con  = calls a class for which the parameters are my data and the input is con_rule. Here M is the number of constraints, while N is the number of decision variables (like above). 
+This function is a constraint that is called once for each constraint, indexed with m. This rule returns a summation of the constraint matrix for each element multiplied by the decision variable for that element (building a matrix constraints for each constraint category for that decision variable). Claude says that it build a line of the matrix for the specific decision variable’s constraint (indexed by m). It should be doing this for all of the constraints.  
+One constraint is created per m in the set myData.m with the line model.con=pyo,Constraint(mydata.M,rule=con_rule). It does this by calling con_rule(model, m) for each m. Creates a constraint for each m.   
+Solver calls upon the Gurobi solver. results = solver.solve(model, tee=True) solves the model. Tee = true prints Gurobi log to the screen. Results give the status and the termination condition. 
+The solver calls on Gurobi  
+
+Further explaining the following lines of code: 
+   
+In this code, imagine the foods (our decision variables (1,2,3), called x[1], x[2], x[3]) all have constraints defined by the rows (m). These are things that must add up to other things. Each constraint (thing that must met has it’s own row). And each column, is that decision variable. Essentially, we are breaking up the constraint into it’s constraint categorie and decision variable category. Is the level of that specific constraint that needs to be met across all the decision variables that are added. 
+There is an imaginary x vector that when multiplied by the coefficient vector, equals the summation of each constraints total across all the decision variables. 
+  
+The following line of code in the example is what does this: 
+Return sum(mydata.a[m,i]*model.x[i] for i in mydata.N) >= mydata.b 
+So we want along each row m, for the model to return a multiplication of the a[m,i] entry for the specific coordinate multiplied by the constrain. We are just multiplying the constraint matrix by the decision variable vector to get a summation of the total amount of what the constraint equals across all the decision variables. It does this for every m (every constraint category). 
+Important note: * Zero entries like a['fiber',3] = 0 just drop out of the sum. If a pair is missing from mydata.a, though, you'll get a KeyError, so sparse data usually needs .get((m,i), 0) or a sum over only the nonzero pairs.(The matrix math needs to be possible)! 
+  
+ERROR
+Gurobi not installed you can connect to the VPN without being connected :  
+Fix: 
+pip install gurobipy 
+
+Abstract model – Simple_Ex_3_Pyomo.py: 
+An abstract model is provided below: 
+ 
+Here the model parameters are defined when the model is initialized.  
+Here, problem solving will not only need to be called with a solver, but also, there will need to be some instance data that is added. This sort of serves as a template, these kinds of datas will come from different sources. 
+Key Features:  
+
+Concrete and Abstract model Definitions: 
+The time of model component initialization is the difference between the abstract and concrete models. Concrete models initialize immediately all components, abstract models delay the initialization of components until the later model initialization action. Both concrete and abstract models can have data initialization from different sources.  
+Pyomo has object oriented design. Models are Python objects, model components are attributes of the models. Models can be structured even more through the use of blocks. 
+Pyomo can do different types of modeling including non-linear and mixed integer 
+Chapter 2 
+Variables – describe the changing parts of a program (or unknown)
+Parameters – Symbolic representations for real-world data.  
+Relations – these are equations / inequalities that defines how parts of a model relate to each other. 
+2.2 Modeling example 
+DATA CENTER: It may not be possible to sell something back at the same price paid for it.  
+Say you can have scoops of ice cream and scoops of peanuts. 
+x = the number of things that can be purchased. Since there are multiple things that can be purchased, x can be broken down into a vector (going down) where x has different elements per the number of rows. X is now a list. 
+Xi is used to refer to the elements of the list, the symbol “i” indexes the vector. If we agree that the first element is the number of scoops of ice cream, then x1 references the number of scoops of ice cream. 
+ 
+ 
+From the image above. Say that we have scoops of ice cream and peanuts. The cost associated with the total can be expressed with the epsilom. Then we can also express the total with an abstract summation. Recall I is an element so we are saying a summation for all elements and the cost coefficients associated with those elements.  
+A is the index set for c and x. 
+  
+In words, the following statement means the “x subscript i is greater than zeroe for all i in A. Essentially, this means that the comma means, “for all”. The epsilon thingy mean “in”. 
+ 
+Symbol x is a variable in optimization modeling. It is called a decision variable because it is used to build the decisions 
+Cost and values like cost (c) in the example, are “parameters” 
+A model can have undefined parameters (I believe that this is the abstract model). But there needs to be instance data added to the model for a specific instance that is modeled. 
+ The objective function is like the mission. It is the objective of the model. 
+Sometimes, more than 1 set of data result in the best possible values. So a result from an objective function is the best, but may not be optimal. The objective function can also minimize or maximize. 
+In the following mini example, the x under the h symbolizes the x is the decision variable. 
+  
+Additional constraints may be added to express things that cannot be happen. See below: 
+  
+Here, s.t. means “subject to”. In this example, x is the number of scoops of ice cream. “h” is the happiness factor. And we want to determine the x (the decision variable that is under the m, that maximizes the function. It’s a little confusing but the important part is that x constraint in the last step defines x to be a non-negative integer.  
+Now we are introducing another happiness equation, this one is similar to the last one: 
+  
+Here, h and d are data vectors (values) with the same index as x (which is why they have the i) 
+C is the costs and u is the most of any product that can be purchased. Our equations below written as words is number 1, the happiness summation (as above), subject to the cost equations, with the constraint that the number of things that can be brought of each item (the decision variable) is within the range of zero to u, where u is the most stuff that can be brought:  
+ 
+ 
+A more complicated way to say this would be to break the inequality down into two inequalities, this is the way that some things say this. 
+(H) stands for happiness, it is standard to put the name of the of the model on the same line as the objective function  (where the objective function is the thing that we want to min / max. 
+MAKING A CONCRETE FORMULATION FOR PYOMO HAPPINESS 
+The happiness equations are before, and we can set a code for this.   
+Below is a concrete model. Saved as Simple_Ex4_Pyomo.  
+  
+In this example, the first line imports the pyomo library with the short name Pyo. A, h,d,c,b,u are the inputs 	for the model, which are used to define the function that holds the data for the model. A is the set of items. h, d,c,u (no b) holds a value for each item within A. b is the budget (used as a constraint later). 
+The line model=pyo.ConcreteModel (name = “H”) makes and empty model object, an instance of the concrete model class 
+A module is a file of code, such as pyomo.environ, the more appropriate word is object to define “model”. H is name to pop up when model prints. Concrete model, means that the data is supplied instantly when the model is built. 
+For def x_bounds(m,i): return (0,u[i)]: 
+m is the model (this is the syntax of a callback function for Pyomo), i is one item from A (where A is the index set). The function will return an upper bound and lower bound. From o < x[i] < u[i] . Here u[i] is the upper limit on the variable for item i . 
+The following line: model.x = pyo.Var(A, bounds=x_bounds) 
+Creates a decision variable for every item in A. A is the index set. This is interesting, for every i, Pyomo calls x_bounds once for i to set that variables bounds. The x[i] are the unknowns that the solver will choose.  
+Def z_rule(model) is the objective function  
+model.z = pyo.Objective(rule=z_rule, sense=pyo.maximize) – this line attaches the objective to the model. The model will automatically solve for x (it will do this automatically). This line of code declares the objective function.  
+The line model.budgetconstr… limits the solutions that are allowed. The cost of all the chosen  values cannot go over the budget defined as b  
+The following code will add a solver so the function is actually solved:  
+Additionally, in the example, for the objective function, we define the function using another function, while for the constraints, we define this using an equation.  
+The following line: 
+With particular data in hand, one can write a Python program that provides the data to the function to obtain the fully instantiated Pyomo model.  
+This sentence means that you can use the real values of A,h,c,b,u and write a script that calls IC_model, and passes those number through, thus fully initializing the model. 
+In our previous example of the script, we names a Python function: IC_Model that uses Pyomo. We could also create a python model that directly calls the solver, or uses dictionary as an arguments instead of an explicit list. Pyomo can take in sets and parameters. 
+Example is below: 
+   
+Linear versus non-linear (36/231) 
+The following equation is linear: 
+   
+Though there is a di that is squared, what is squared is no the decision variable, so this makes the system non-linear. 
+Pyomo does not actually solve the optimization instances, but passes them to a solver. Some solvers cannot do anything that is non-linear, so you have to make sure that your solver can do non-linear operations before using.  
+Solver Scripts. 
+Solver scripts should be added like below:   
+Examples shown on page 238.  
+An example of a termination script is provided: 
+  
+Additional function for no solution found: 
+  
+ 
+
+
+
+
+
+
+
+ 
+Chapter 3  
+Object oriented design 
+Pyomo is designed around objects. An object is bundle that contains data along with the actions that you can do with that data. This can help you to group things together. 
+Claude Example: A bank account has data (your balance), and with your bank account you can widthdraw and deposit. Withdraw and deposit are things that you can do with your data. 
+Difference between classes and objects: A class serves as the blueprint, (class = blueprint). The object is the thing that is build from the blue print. 
+ConcreteModel = a class 
+Model = pyo.ConcreteModel() , here “model” is the object that is created from the class. Many models can come from the same class. 
+
+Encapsulation = think of data + action, an object keeps its data and code (the code that manages that model) together. Other code can use the stuff from the object. In the line model.x = pyo.Var(…), model was the object that was created. Pyo.var is the other code that uses the object. 
+Inheretence -  A class (the blueprint) can be built on top of another class (a blueprint on top of a blue print), and reuse some of it’s features. For example, a savings account can inherent everything from the bank account and use some of its features. 
+Here is an example setting everything up: 
+  
+Def __init__ is used for the initialization of the object. It sets up the objects starting state when the object is created. 
+Going through each line of code for this. The first line is class BankAccount. This line sets up the class. It is a blue print with nothin in it (so far), everything that is indented below belongs to the class. 
+Then there is the line def __init__ that is below. This is a special method ( an action that the object can perform) called the initializer. The initializer. The initializer will run whenever you create an object (the thing that is created from the class). The initializer takes three inputs, self, owner and balance. Self is the new object that is being created, that the first item is the object is automatically done in python. Owner is the account owner’s name, which we supply, while balance = 0 is going to be the balance upon initialization.  
+Self.owner = owner : This line stores the owner value inside the object. Self.owner is an attribute, an attribute is a piece of data that belongs to this specific account. Right side is the input that is passed in, while the left side is where the attribute gets saved on the object.  
+Balance works the same name, so now each object will have it’s own owner and balance. 
+Def deposit(self, amount) defines a regular method where method is an action that the object can perform. Self is filled in automatically, (as it is the account we are depositing into). Amount is what we supply. 
+Self.balance += amount: this line adds an amount to the current balance. 
+Acct = BankAccount (“Sam”)  This line creates the object. This calls def __init__ , where self is set to the new object, owner set to “sam” and balance set to 0 (this is what goes inside of the def __init__  
+The finished object is stored in the variable called acct.  
+The line acct. deposit (50) summons the deposit method on acct. Python will turn this into  BankAccount.deposit(acct, 50). In this, self will become acct, while amount becomes 50, the balance will go from 0 to 50. 
+This will read the balance attribute from the object and prints as 50 
+
+
+Back to Chapter 3 :
+Pyomo has object oriented design, where objects define the model. Pyomo models will have the modeling components that can define the opitimization model (I guess this is what pyomo really does, since it does not actually solve anything). The package of pyomo includes the: constraints, variables and object needed to form the model. 
+Var – optimization objects within the model 
+Objective – expressions that are min. / max within the model 
+Constraint – constraint expressions within the model 
+Set = 	Set data that is used to define a model instance 
+Param = parameter data that is used to define a model instance 
+3 basic steps of a simple modeling process: 
+	Create an instance of the model using Pyomo modeling components
+	Pass the instance to a solver to find the solution 
+	Report and analyze results from the solver. 
+ 
+Example 3.2 – Warehouse location problem: 
+Here, we want to place warehouses in the locations that meet the delivery demands, but optimize transportation costs.  
+N is the set of warehouse locations (our decision variable). 
+M is the set of customer locations (this was previously our number of constraints, and sort of is a constraint here). Because the customer location constrains where we can put the warehouses. 
+Each warehouse, n the cost of delivering the project to customer m is given by dn.m (from now on will be called dnm) 
+The goal of the warehouse problem: To determine the optimal warehouse location that will minimize the cost of product delivery. 
+The binary variables are yn (think yes-no!), which will determine whether or not a warehouse should be built.  
+Values for yn: 
+If yn = 1, the warehouse should be built 
+If yn = 0, the warehouse should not be built. 
+Xn,m = is the fraction of demand for customer m that is served by warehouse n. I believe that his means that xn,m is the fraction demand that is met for any customer at a specific location of the customer, at the specific location of warehouse, n. An import impact of this is that a customer may have their demand met by multiple locations. Overall, their total demand must be met. Additionally, a warehouse is not build the demand is not met. 
+An example from Claude is below: 
+    
+Variables x and y ( the variables that determine the fraction of demand for customer m that is served by warehouse n, and whether or not the warehouse should be built, respectively), are what are determined by the by the optimization model.   
+Here are the optimization equations are below: 
+  
+We want to minimize the (delivery cost)*(the fraction of the demand of a customer at location m served by a warehouse located at location n). The summation (and index values for x) makes it so that we are minimizing the total cost of delivering products to all customers. 
+The second line means that for every customer, the total demand is met. So that all of the customer’s demand at each location is met (try to think of each customer as a city, so that the fractional demand makes more sense). 
+The 3rd equation means that the warehouse can only deliver to the customer if it is built. So the fraction of the demand for that customer must be less than or equal to yn. For example, if there is no customer, yn = 0, the fraction of the demand met will be met will be less than or equal to zero. Equation 5 further specifies that the fraction of demand met cannot be negative , so the fraction of demand when yn = 0 is stuck at zero since it cannot go any lower.  
+Equation four says that the number of warehouses that can be built is limited to P, for which I assume P is some number that we are going to define. 
+Here is our data from the book: 
+ 
+Just to refresh. M is the set of customer locations. N is the set of warehouse locations. 
+D is the cost per each customer location, warehouse location (think of coordinate locations) for location warehouse n and customer location n, there is a cost associated.  
+
+Pyomo Models (using the warehouse example) 
+	Components for Variables, Objectives, and Constraints: 
+	Pyomo classes (blueprints) for the objective, constraints, and variables are named: “Var”, “Objective”, “Constraint” 
+How to define these components: 
+
+Model.x = pyo.Var() 
+Model.y = pyo.Var(bounds = (-2,4)) 
+Model.z = pyo.Var(initialize = 1.0, within = pyo.NonNegativeReals) 
+Model.obj = pyo.Objective(expr = model.x**2 + model.y + model.z) 
+Model.eq_con = pyo.Constraint (expr = model.x + model.y + model.z \==1) 
+Model.ineq_con = pyo.Constraint (expr = model.x + model.y <= 0 )  
+Explanation: Every optimization variable (x,y,z) has an instance of the Var class that is created. Each instance is added as an attribute to the model object. Broken down, the line model.x = pyo.Var() creates an instance of the Variable class and assigns it as an attribute to model.x (which is the model object). The model object, in this case (model.x) essentially acknowledges that a component is added (to the object?). This model object performs object also performs processes based on it’s blueprint (the class): for example, the model object sets the name of the instance of Var to x.  
+Pyo.Var is the class each call to pyo.var creates and instance (object) of the class. The values within the paranthese are the settings for the object that is created which are passed to the class’s __init__ function (used earlier) 
+For example, model.x – this passes on a new object to the model with the name x 
+Break down each line of code. 
+Model,.x = pyo.Var() – this creates a decision variable with no settings. This means that the decision variable will start with default settings, where x is any real number bwith no bounds and no starting value. 
+Model.y = pyo.Var(bounds = (-2,4)) # creates a varible that is restricted to -2 to 4 by the name of “y”) 
+Model.z = pyo.Var(initialize = 1.0, within=pyo.NonNegativeReals)  # Here the domain of the variable z must be a real number that is greater than 0,  with a starting value of 0 (this is the starting guess for the solver). It has no upper bound.  
+The next line is x^2 + y + z = 0 (our objective for the model). Because no sense is given for this model, it will automatically minimize). 
+Model_eq_con = pyo.Constraint(exp=model.x + model.y + model.z ==1), set a constraint that x + y + z = 1, the double == means that this must be a relationship instead of assigning a value  
+The next line: model.ineq_con = pyo.Constrain(expr = model.x + model.y <= 0 ) is another constraint that states that x and y must be ay most 0 (cannot be negative). 
+Let us write the whole equation out: 
+Minimize: x^2 + y + z 	
+Subject to: x + y + z = 1  
+X + y <= 0  
+-2 < y < 4 
+Z >= 0 
+
+In the past example, “within” for variable z is an example of a keyword argument. There are other examples of keywords is found in chapter 4. 
+Another keyword is used in the objective function, with the keyword being “expr”. 
+Constraints are defined with the last two lines. Chapter 4 has the arguments for “objective” and “Constraint” components as well.  
+Indexed Components: 
+In the last example: x,y,z are all single values and not vectors / arrays. This most likely not going to be the case for larger complex models. 
+Indexed components can be used for large and complext applications, it is typical that the variables and constraints will be vectors,  where the indexing and dimension is determined according to the model data. This is the purpose of the indexed components in Pyomo. 
+Example of indexed components in the Pyomo warehouse example. An example defining each of the variables based off of the pairs of warehouse and customers: 
+model.x_Harlingen_NYC=pyo.Var(bounds=(0,1)) model.x_Harlingen_LA= pyo.Var(bounds=(0,1)) model.x_Harlingen_Chicago=pyo.Var(bounds=(0,1)) model.x_Harlingen_Houston=pyo.Var(bounds=(0,1)) model.x_Memphis_NYC=pyo.Var(bounds=(0,1)) model.x_Memphis_LA=pyo.Var(bounds=(0,1)) 
+with the following constraints: 
+model.maxY=pyo.Constraint(expr=model.y_Harlingen+ \ model.y_Memphis+model.y_Ashland<=P (recall y has a value of 0 or 1 for whether or not a warehouse is built). The value of the summation of the y’s for each location is limited (this essentially limits the number of warehouses that can be built). 
+Other constraints would look like the following: 
+model.one_warehouse_for_NYC= \ pyo.Constraint(expr=model.x_Harlingen_NYC+ \ model.x_Memphis_NYC+model.x_Ashland_NYC==1) model.one_warehouse_for_LA= \ pyo.Constraint(expr=model.x_Harlingen_LA+ \ model.x_Memphis_LA+model.x_Ashland_LA==1) #...
+However, this way of writing the code is idiotic. 
+
+It is better to define indexed components. First step is to define a list of indices doe the warehouse and customer locations  
+N=[’Harlingen’,’Memphis’,’Ashland’] # warehouse locations 
+M=[’NYC’,’LA’,’Chicago’,’Houston’]  # Customer locations 
+
+Then define the variables with the following lines of code: 
+Model.x = pyo.Var (N,M, bounds = (0,1)) 
+Model.y = pyo.Var(N, within=pyo.Binary)  
+# Here model.x is has an index (think of i,j) – x is a two dimension matrix that is indexed over n and m. The y variable is indexed only over n (recall that y is wether or not the warehouse will be built, this is only indexed only over the collection of warehouse (the value n)”  
+Each element of x ( the decision varable). Is a two dimensional array that is indexed over both n and m. So each element of x can be access with the term: model.x[i,j], where i and j are elements of the sent N and M. 
+A better way to define the constraintrs are as follows: 
+Model.num_warehouses = pyo.Constraint ( exp = sum (model.y[n] for n in N <= P )  
+Here, python will performa summation for the total amount of warehouses built over the set of N to ensure when summed, that the total value of N is less than or equal to the value of P) 
+The objective function can also be defined according to the indexing values with the following line of code: 
+Model.obj = pyo.Objective (expr  = sum (d[n,m]* model.x[n,m] for n in N for m in  M 
+Recall the x, the decision variable is now a two-dimensional array. Of n and m. The terms: d[n,m]*model.x[n,m] are generated by iterating over both N and M. (recall that the goal of the objective function is to minimize the cost for delivery. This objective variable will be iterated over both N and M. 
+
+Construction Rules: 
+Construction rules guide the construction of many constraints 
+An example is the constraint below: 
+ 
+M is the location of the customer. This line symbolizes that the demand of each customer at each location must be met and must total to 1. The notation says that there is a single constraint for each m in the set M. The constraint declares as an index set as we did with the N, however, we need to define in Pyomo an expression for each M. This is done with user-defined functions called rules.  
+ What does this mean? (page 44,231) 
+The first line defines the function and parameters. The second line states that that for each decision variable, the sum along the N. Recall that N is the column, the candidate warehouse locations. 
+This means that along the whole column (for the 1 customer location), the demand must be met through all of the candidate warehouse locations added up. 
+The last line calls the object model.demand that is create from the Class Pyo.Constraint which is indexed over the set, M. 
+Demand rule, upon its initialization will have the instance of the model object being constructed (will run with it’s instance arguments). Afterwards, Pyomo will call the constraints again, and will call the constraints once for the values of the specified index sets.  
+Pyomo will expect a construction rule for every index position.  If there is not a constraint that is needed for a combination of indeces. 
+Let’s break it down with the following example in Pyomo.  
+  
+Here, the function demand_rule has the parameters m,c. Upon the first instance, the model will pass as the function’s first argment. In this case, m is the model. m is the model, because in the last line, 
+model.demand = pyo.Constraint(model.C, rule=demand_rule) 
+this ties the constraint to the model., and tells Pyomo that the function demand rule, will be used as a constraint, and that the first term is the model goes to “m”  position, while the second term (each of the names) goes to the position “c”- as in the function. Done behind the scenes, the model will run: 
+demand_rule(model, ‘Ann’) 
+demand_rule(model,’Bob’) 
+demand_rule(model,’Cy’) 
+Here is how the construction rule will run: 
+ 
+m.x and m.d are the variables and parameters for the model. How does the Pyomo know this? 
+In the first few lines of this code, we have the lines: 
+  
+	What gets tied to what. pyo.Constraint(...) creates a new constraint object (Constraint is the class it's made from), and that object holds on to your rule function. model.demand = ... then attaches the object to the model under the name demand. So it's the constraint that gets attached to the model, not the function.
+	How the function "knows" the variables and parameters. The function isn't permanently linked to the model's contents. It gets access each time Pyomo calls it, because the model is handed in as m. That's why you write m.x and m.d, not just x and d. 
+	In our demand line (important to know) -The demand_rule(m,c) function has arguments where the position matters, the model always goes first, so when you have the line underneath containing “m.x”, you are telling the function to go into the model and take from it the thing named x. This thing named x is the object model.x (our variable). If we said this instead, it would also still work: 
+model.shipments = pyo.Var(…) 
+model.demand_amount = pyo.Param(…) 
+in our constraint function, we would write: 
+def demand_rule(w,c): # w is now the model 
+	return sum(m.shipments[w,c] for w in model.W) == m.demand_amount[c])
+      
+
+Rules for construction can be used using the rule keyword. Hoever, if you use a rule for something other than indices, then you need to make note of the different types of return values that Pyomo will expect:  
+  
+The Concrete Model of the warhouse problem along with a breakdown of the code: 
+  
+Line 1 – Imports Pyomo environment with its nickname, pyo, this defines the Python classes that are used to build the model. Line 5 defines the function that will be used to create and returnthe model. This is not needed, but is preferred to reproducibility with different data. Line 6 creates the concrete model and gives it the name. 
+Line 8 and 9 create the variable objects from the Pyomo class. When the lines are executed, the variables x and y will be created with known indices. 
+Lines 11 and 12 are define the constructive rule for the objective function. 
+The resrt of the lines also define the construction rules (we go through this further in depth on a different page). 
+Page 46 in the document viewer contains a Python Script that solves the specific instance of the model  
+ 
+  
+Over view, we get the Pyomo Environment set, then we go throught the list N and M and define delivery costs for each orientation of customer to warehouse. 
+Line 20 puts the data into the model, and names a variable after this new point. Line 29 sets the solver for the data. 
+The lines 31 – 34 set the solver function. Line 33 calls solve to execute the function and set the result object to res,. 
+Line 34 passes the results to a function within the pyomo pachage called “asser_optimal_termination(res)” where res is our results. If there is no optimal results, the function say so and terminate the script. 
+The final line pprints the results. The pprint method looks like model.pprint(). This will make a summary of the Pyomo’s model information. This provides information on the objective function and constraints which can help when you need to debug. 
+In this example, we used data that we had to enter individually. This is not really realistic, as often, we would need to get data from another source such as an excel file. 
+Here is an example using PANDAS to get information from an excel file: 
+   
+
+ 
+
+3.3.5 – Modeling components for sets and parameters 
+Can you the components Set and Param to define index sets and parameters 
+Set – Used to declared indices for any indexed xomponents. In our problem there are two sets. N stores the values of the waterhouse location and M has the customer locations. 
+If we wanted to set up the code in a neater way, we could use the following lilnes of code.  
+model.N = pyo.Set() 
+model.M = pyo.Set() 
+Then you can narrow down how the set can be used to define variables and constraints according to the following lilnes of code. 
+Here are some examples of this. 
+model.x = pyo.Var(model.N, model.M, bounds = (0,1)) # translated, the decision to build a warehouse or not is based off of the two index values, M and N and have the bounds 0,1 (you either build a warehouse or you don’t!  
+Another example of this s: 
+model.y = pyo.Var(model.N, within = pyo.Binary) 
+What does this do for each of these variable? Pass the set object (that is what we created with the model.N and model.M) and It passes it into what creates the variable, called the Var Constructor. This is an easier way than using lists. 
+You may also set instances (like script for the first time) by using the initialize keyword argument.  
+Additionally, you can put sets into other sets (this is shown on page 49, in the document viewer). 
+Pyomo Param Component 
+This is used to define data vales. For the warehouse problem, “P” and “d” are declared according to the following lines 
+model.d = pyo.Param(model.N, model.M) 
+model.P = pyo.Param()  
+d is an indexed parameter, P is a scalar parameter. You can also define instrances with initialized key word argnument. (here this would be defined with a dictionary). 
+Parameters, once set, cannot be changed. However, this can be overrifen with the mutable=TRUE keyword argument. To use when a model needs multiple values for the parameters, for example, say that you wsant to change the max number of warehouses. 
+   
+ 
+Here the mdl.P in the function def num_warehouses_rule(mdl) and  the model.P show that the parameter for variable P is mutable. With this script, there is a loop executed in python that allows the script to load distance data and solve the optimization problem repeatedly for different calues of the now mutable paramerter. The value of P is changed AFTER each solve.   
+An example of how the script gets the information from Excel using PANDAS: 
+ 
+The last for loop uses multiple, multable values of P.  
+ Here is an example from Clauede using mutable p.  
+model.P = pyo.Param(initialize = 2 , mutable = True)
+Def num_warehouses_rule(m): 
+	Return sum(m.y[w] for w in m.W) <= m.P  
+model.num_warehouses  = pyo.Constraint(rule=num_warehouses_rule) 
+In this section of code, model.y[w] is 1 if the warehouse is opened and 0 if it is not. Then the code can loop over different values of P.
+solver = pyo.SolverFactory(‘glpk’) 
+for p in [1,2,3,4]: 
+	model.P=p  # This line of code will change the value of P as it goes through the script. 
+	solver.solve(model) # This will solve solve with the new value of model.P
+	print(p, pyo.value(model.obj)) # This will provide the optimal cost for this specific new value of p.  
+What does the before model do? m.P determines the number of warehouses through the line “Return sum(m.y[w] for w in m.W)… this line. This line determines that number of warehouses. The optimization will go through the list of m.P (the max number of warehouses), starting at the instance value of 2 and will go through each set in the list for-loop. This will give you optimization results that differ based on the number of warehouses.  
+Chapter 4 – Pyomo Models and Components 
+Quick over view of what we already know. Pyomo is model oriented. Model object is created, then there are modeling components that aredeed which include variables, constraints, objectives, index sets and symbolic parameters. 
+There are two types of models 
+Concete models – each model component is declared, data associated with a concrete model nust be specified (called ‘ConcreteModel’ class) 
+Abstract model – Specific problem instance not constructed until all components are declared and the data is provided. (called ‘AbstractModel’ class). This type of class relies on components like Set and Param to provide the ‘groundwork’ for the model.  
+Core modeling components in Pyomo 
+Var – used to represent optimization variables, can be descrete or continuous with pre-defined domains 
+Objective – This component defins the function or sunctions to be solved by the solver. It may include a sense (to minimize or maximize) 
+Constaint – These are used to define restrictions on the optimization variable. Can be ==, <=, ot >+ 
+Set – This component represents a collection of datra that can be numeric (integer) or sumbolic (string elements). Commonly used to define valid indices 
+Param 0 This is used to represent numerical or symbolic values for sata in the optimization problem. Param may be able to change values by setting the mutability to True (see the last chapter, look up ‘mutable’ for more). 
+Expression – An expression componenr can be re-sed for differed portions of the pyomo model. This can be changed between calls  to the solver 
+Suffix – Sometimes need to provide or receive metadata about model / component.  
+4.2 – Common Component Paragrims – These are the list of behaviors that are comment across all components: 
+#1 – Indexed components: Pyomo components can be declared as individual components, atomic entities or indexed collections. 
+Here is an example: 
+mode = pyo.ConcreteModel() 
+model.A = pyo.Set(initialize=[1,2,3]) 
+model.B = pyo.Set(initialize= [‘Q’, ‘R’] 
+model.x = pyo.Var() 
+model.y =pyo.Var(model.A, model.N) 
+model.o = pyo.Objective(expr=model.x) 
+model.c = pyo.Constraint (expr = model.x) >= 0) 
+Def d_rule(model, a): 
+	Return a * model.x <= 0 
+model.d = pyo.Constraint (model.A, rule = d_rule) 
+In this script, model.c is a single constraint, component d is indexed over the set A 
+Model.y is indexed over both A and B 
+ For indexed components, you may want to declare arguments. An example of this is using the initialize kw argument for variable component: 
+Model.x = pyo.Var(initialize = 3.14) 
+If the component is indexed, however, it may be more complicated to have a keyword argument. For this, there are 3 different approaches that one may take. 
+	Use a single scalar value for all indices of a component. 
+	Pass a python dictionary (index-value pair) where the keys of the diction can be used for indices of the component. 
+	Pass a python function for every index within the component (called xfunction rules ), 
+Below is an example of using aruments for indexed components: 
+model.A = pyo.Set(initialize = [1,2,3]) 
+model.x = pyo.VcVar(model.A, initialize = 3.14) # 3.14 will be used for all indices of the component.  
+model.y = pyo.Var(model.A, initialize = {1:1.5, 2:4.5 , 3:5.5}) # Here, dictionary keys will be the valid indices for the component. 
+  def z_init_rule(m,i): 
+	return float(i) + 0.5  
+model.z = pyo.Var(model.A, initialize = z_init_rule)  # In this case, a python function will provde the value for the indices within the component. 
+Variables  
+Variables are created using the Var class. Variables can represent both a single value and an indexed xollextion of calues. The variables can also have initial values and the variables can both be set by the usedr or retrieved by a solver as part of the solving process.  
+This code below creates an non-indexed Var object: 
+model.x = pyo.Var()  
+A set of arguments for the Var component are listed in the screenshot below:
+ 
+  The set of legal values for the variable is also called the domain. The domain can be set with the “within” or the “domain” keyword options. . 
+  
+In this example, y is only allowed to take on the variables within the set, values of 1,2,3. 
+There are all sorts of domain keywords that can restrict the values for variables.  
+ 
+A function can also be used to define the domain for elements of an indexed variable. An example: 
+  
+Here, s, is an indexed variable whos individual entities are defined over consecutive integer intervals (s is a comprised of a set of integers). 
+Sometimes, to you need to ensure that your solver is able to handle this type of variable. 
+Variable bounds are defined by bound keyword options: 
+   
+Can also define a function that returns a 2-tuple for variable indixe. More with bounds and tuples is on page 56 / 231 
+Working with Var Objects 
+You can have many complicated ways to define variables as below: 
+  
+You can find the current value of a varible using the value() function. An example is below. 
+Print(pyo.value(model.zb[2]) 
+Print(model.za.lb) 
+print(model.za.ub) 
+This will set the upper and lower bounds on the variable, which can then have the values set using the classing assignment operator: 
+model.za = 8.5 
+model.zb[2] = 7.5  
+Can also fix component using the fix attribute = TRUE (page 57)   
+**4.4 Objectives”” 
+Objcetives are either minimized or maximized by the solver. 
+Easy to create optimization models with a single objective: 
+model.a = pyo.Objective()
+Below are objective keywords: 
+  
+Expr is used to formlate the objective’s expression. Rules may also be used. Examples are below:  
+  
+Some (not all solvers) can do multi objective optimixation, where the obkective is declared individually or indexed using a rule as below. 
+ 
+Broken down. Here, the last line, model.d declares that the objective is indexed A. This objective as a rule, rule d, for which the model will change each page 59  
+Read Chappter 8 and Chapter 10: 
+
+Chapter 8: 
+Optimization solvers need to get a model in standardized. For example, linear solvers need to be of the following form:  
+  
+In this case standard form is where the variables are lumped into a single vecor x and the constraints are in a matrix form 
+AML’s (algebrieic modeling languages) define the model over index sets instead of using the standard form. And also use variable and other kinds of names to define the constraints and other components.  
+This approach is applied to the composition of object-orientated programming, where constraints are grouped in relation to a single object. 
+Sometimes the constraints are related to a certain physical phenomenon such as electric generation (ramp up and down limits, cost curves), ot can be used in multi-period optimization problems( where the optimization is repeated over several scenarios).  
+The BLOCK components is used as like a drawer for organizing different groups of variables and constraints. With block components, modelers can add different components to a model in a heirchal way (based on the fundamental building blocks of object-oriented design.   
+In the following example, the grid is represented by blocks. Indivdual blocks represent the variables and equations that go into a single piece of equipment like buses, transmission lines,, 
+The blocks feed into each other and are connected over a single time period. Because they are connected, all the blocks can be fed into an even higher model that incorporates it as part of a more complex system. 	
+Blocks allow for multiple benefits which include: 
+The ability to test smaller components (composition) 
+8.2 Orientation of Block Components: 
+Block components are added the same way as in a model, where they are added as attributes. It may be best to to build heirchal structures to organize blocks since blocks can also contain other blocks. 
+  
+In the following example, the model contains variables, Parameters, and Sets: x,P and S. Along with a block defined be model.b 
+Inside of this block, we reference in the components of the parent model. It is best to reference components from lower or current levels within the hierarchy. 
+Component names within a block only need to be unique within the block itself, and do not need to be unique throughout the whole global codespace.This is good so that the definitions of what is within the block do not collide with the global definitions in the codespace.  
+Thus, when printed, certain variables will have the same local names as some of the global variables. However, this is not an issue in the initialization of the blocks. 	 
+Parent versus Child  
+One level up within the hierarchy is called the parent (towards the top) 
+All the components within the block are it’s children  
+Below are all the methods of moving around the single component
+Parent_component() – within a Pyomo model, each modeling object is owned by a parent component. If you call Parent_component(), it will return the component that is holding or owning the modeling object. If the component is indexed, then calling Parent_component() will return the indexed compenent object that is containing the component.  
+Parent_block() Every modeling component is attached to a single block. If you call parent block on a modeling component, it will return the block that owns the object’s parent component.  
+model() – This will go up the parent block to the top-level(called root?) block. 
+__get_item – Can access child components using attribute look up. 
+Component() – Can be used to access child compents by name.  
+Below is an example of how to access the portions of the component hierarchy: 
+ 
+You can also add and populate a block and later add it to the model.  
+ s 
+This block is created before and then it is added to the model. It is important to note that the block is not initialized until it is added to the model, Concrete Model.  
+Such as with components, block components follows construction rules. However for blocks, the rules differ. 
+Below is some information on blocks as indexed component: 
+Block construction rules: 
+1st argument to a block rule is the specific block that will be populated eather than the owning block. 
+In this, the block has already been attached to the model. So certain commands like model() and parent_block() should work. 
+In the rule, you can populatie the block directly through component assignment, or make a new block and return it from the rule.  
+
+An example using construction rules for blocks:  
+ 
+
+Here, we have a rule for the block, defined by the function xyb_rul(b,t): 
+In this code, the first argument is the block that the rule is going to be applied to. In this case. The block is b. Everything is being added to block b with the attributes below, those dbeing b.x, b.y, etc. The block itself is added to the model with the line model.xyb = pyo.Block(model.T, rule = …). Here, and indexed block component that contains one block for each element of the set model.T is defined. 
+Usinfg this construction rule, we create two variables and a set. I believe for each block ccomponent. The set b.I will be different for each block and additionally, b.y will be of a different length for every block. 
+Construction Rules within Blocks  
+Blocks too casn have model components such as Set and Param objects. Blocks can also be initialized with modeling components as well.  Technically, the first argument to component rules are the owning block. So this whole time the owning block is the first component and not the model. When we  previously used components before, we used a “flat model” (which is a model without any sub-blocks). In this case, the owning block is the model. But for a dimensional model, we would need to be sure that we know thre owning block. 
+Here is an example: 
+  
+An explanation of the following lines of code. 
+The first line of code creates one block for every value of model.T. This will call in the rule: xyb_rule for each block that is created.  Code repeated: model.xyb = pyo.Block(model.T, rule = xyb_rule). 
+The rule is defined with the line def xyb_rule(b,t). Recall from the construction rules that b is the block that is being created.  
+b.x = pyo.Var() gives the block that is created it’s own variable, x 	 
+b.I does what I thought and gives the block a set of numbers that ranges from 1 to t. For example, block 1 will get {1} and block 3 will get {1,2,3}. Again, we are assuming that the model.T contains 1,2,3 
+the line b.y=pyo.Var(b.I, initialize = 1.0) 
+This will create a variable, y for each number within b.I. 1 is the starting value.  
+def_b_c_rule(_b). This serves as a constraint within the block creation rule. Here, because we are using blocks construction rules (_b) is the block that the constraint rule is attached to.  
+There is only one argument within the constraint rule because the constraint has no index. 
+Return_b.x == 1.0… This is the meat of the function and this returrns the constrain x = 1 – (sum of the block’s y’s) 
+The line: b.c =pyo.constraint rule… (within the borders of the meat of the inner function) sets the constraint for the block that is created and gives it the name, c.   
+When the code runs, it will give 3 blocks with different sizes. Because of the nature of naming blocks within the model. Each x that is created within the model will be a separate variable.  How to get each variable: model.xyb[2].x or model.xyb[3].y[1]
+  
+How to extract values from the heirarchial model. 
+When using blocks, say that you want to access components over the model by explicitly iterating over blocks and their associated variables. 
+for t in model.xyb: 
+	for I in model.xyb[t].y: 
+	print(“%s %f” % (model.xyb[t].y[i], \ 
+		pyo.value(model.xyb[t].y[i])))
+	The slice Pyomo slice notation is used to extract a subsey of the blocks and the variable names. Here is an example of using the slice notation to get these blocks or values: 
+	For y in model.xyb[:].y[:]:
+		Print(“%s %f”  % (y,pyo.value(y))) 
+
+Example Using Blocks	 
+Here is a complete example using blocks. 
+The goal for this problem is to use blocks on an optimixation problem for optimal lot-sizing. We want to fing the optimal prodiction Xt in each time period (t within T ) knowing a certain demand, dt. Yt is our binary variables which tells us if there is any production within time period t.  There is a fixed cost additionally, called Ct if there is any production within time period t. 
+The inventory can be described by the following equation: 
+  
+Here, the inverntory at the end of each time preriod is the inventory at the laster time period, plus the incentory that is gained during this time perio, minus the inventory that was taken during this time period, respectively. 
+From this, we can infer that there are cases where the inventory is not being met, where there is a backlog of orders. In doing so, we can represent the inventory as:  
+  
+Where both I’s are restricted to being positive. In this, the (+) is the inventory that is currently being held, while (-) represents the backlog of orders. 
+Rhere is also and inventory holding costs and a shortage costs that is associated with keeping a backlog. These inventory holding costrs and shortage costs will be calculated per item that is held / owed. Our equation for ooptimization then becomes the following minimization equation below: 
+  
+Ct is the cost that is associated with producing. It is multiplied by our binary variable, y . Y is 1 when there is something that is produced and is 0 when there is nothing that is producted. Ht (+) is the cost that is associated with holding a product and ht(-) is the costthat is associated with owing a product. 
+  
+The above equations are the parameters and constraints that area associated with this problem. The first equation is an equation that defines the parameters that were previously discussed. The current inventory is the inventory of the last time step, plus the inventory of the current time step, minus the inventory of the demand. 
+The second equations is the simplification of the inventory of the current time step, where the inventory of the current time step is	equal to the the inventory that is gained during this time step minus the inventory that is lost. 
+The third equation is aconstraint equation, which states that the inventory that is produced must be less than or equation P (p is the maximum production amount) times our binart variable. Our binary variable, remember is either 0 or 1 depending on whether we produce or whether we do not. So if there is nothing produced, then our binary variable is 0. If our binary variable during this time step is equal to 0, then the amount that is produced in this time step will need to be less than or equal to zeroe.  
+To ensure that we do not have a time step where we produce something negative, we have the last equation, which states that the amound produced must be greateer than or equal to zero. This ensures that the production according to the third equation is either a number or zero, this is how we truly build the binary variable. 
+The last equation OBVIOUSLY sets the yt as either 0 or 1. 
+  
+The formulation of this code without blocks is below. (Page 128)
+ 
+This way of modeling is crazy and will take forever. A better way of modeling this is through the use of blocks,. 
+With blocks, what cis the overall difference? 
+There is a time component, t that will group all of the blocks together. Will will define blocks with variables and constraints for a single time period, and link them together to form the overall mode. 
+In our sizing problem, the variables and constraints within the rule will be defined to provide a block for a single time-period. 
+  
+Lets go through line by line. 
+First the last line, in which we define the block being added to the model with the name lsb. The rule of this block is defined by the first function. 
+The first function (our rule to the block) sets up the binary variable, the x variable, the inventor variable (I), the initial inventory variable (I0), the the positive and negative inventoru variables, I_neg, I_pos, used to determine the inventoy at a moment in time). 
+The second chunck of code is used to define the constraints. 
+The first line within the second chunk sets up the expression for the constraints and adds it to the inventory. Here the constraints are defined by components within the block. 
+The second line of the second chunk defines the second constraint using components within the block as well.  
+The third line of the second chunk is again a constraint rule. 
+The last line as we talked about creates the block og code and sets the rule of the block of codde to the function that we had defined. 
+ We then call upon the initial conditions, the set up costs and the inventory holding costs according to the following lines of code: 
+  
+
+This last block of code below links the inventory variables between blocks: 
+ 
+
+In the above code, the last line of code for the first chunk, creates a constraint which summons the above function, the linking rule. An important thing to note is that the linking rule is a constraint. 
+The linking rule defined in the first chunk, states that if the time interval is the first interval (line 2), then the total amount of inventory that is in this time, then the m.lsb (.lsb is the name for the block that is created a few screenshots up), will set the inventory at the first interval equal to that of the initial inverntory. The second return means that the block will return the lock at the first interval which shall equal the block output at the last interval. Essentially, the block will return the initial value at the first interval, and at all other timesteps, what took the place of the “initial value” is now equal to the inventory at the last time step.  
+The last function is the one that constructs the objective function over all of the blocks. 
+The last last rule is the solver that solves the problem. And additionally prints the resul
